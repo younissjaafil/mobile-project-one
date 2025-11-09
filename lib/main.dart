@@ -1,17 +1,35 @@
 import 'package:flutter/material.dart';
-import 'home.dart';
+import 'screens/splash_screen.dart';
+import 'utils/constants.dart';
 
-void main() => runApp(const MyApp());
+void main() {
+  runApp(const MedBuddyApp());
+}
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class MedBuddyApp extends StatelessWidget {
+  const MedBuddyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: "CSCI410 Week 4 Project",
+      title: 'MedBuddy - Medicine Reminder',
       debugShowCheckedModeBanner: false,
-      home: Home(),
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          primary: AppColors.primary,
+          secondary: AppColors.secondary,
+        ),
+        useMaterial3: true,
+        fontFamily: 'Roboto',
+        scaffoldBackgroundColor: AppColors.background,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          elevation: 0,
+        ),
+      ),
+      home: const SplashScreen(),
     );
   }
 }
