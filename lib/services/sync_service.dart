@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../models/medicine.dart';
 import 'mongodb_service.dart';
 import 'auth_service.dart';
@@ -22,13 +23,17 @@ class SyncService {
   Future<bool> isOnline() async {
     try {
       final mongoService = MongoDBService.instance;
-      // Return false on web platform (MongoDB not supported)
-      if (!mongoService.isSupported) {
-        return false;
+
+      // On web, check if backend API is available
+      if (kIsWeb) {
+        return await mongoService.isWebApiAvailable;
       }
+
+      // On native, check mongo_dart connection
       final db = await mongoService.database;
       return db != null && db.isConnected;
     } catch (e) {
+      print('isOnline check failed: $e');
       return false;
     }
   }
@@ -81,21 +86,12 @@ class SyncService {
   Future<Map<String, dynamic>> syncToCloud() async {
     try {
       final mongoService = MongoDBService.instance;
-      // Skip sync on web platform
-      if (!mongoService.isSupported) {
-        return {
-          'success': false,
-          'error': 'Cloud sync not available on web',
-          'synced': 0,
-        };
-      }
 
       if (!await isOnline()) {
-        return {
-          'success': false,
-          'error': 'No internet connection',
-          'synced': 0,
-        };
+        final message = kIsWeb
+            ? 'Backend server not available. Please start the server at http://localhost:3000'
+            : 'No internet connection';
+        return {'success': false, 'error': message, 'synced': 0};
       }
 
       final authService = await AuthService.getInstance();
@@ -161,21 +157,12 @@ class SyncService {
   Future<Map<String, dynamic>> syncFromCloud() async {
     try {
       final mongoService = MongoDBService.instance;
-      // Skip sync on web platform
-      if (!mongoService.isSupported) {
-        return {
-          'success': false,
-          'error': 'Cloud sync not available on web',
-          'synced': 0,
-        };
-      }
 
       if (!await isOnline()) {
-        return {
-          'success': false,
-          'error': 'No internet connection',
-          'synced': 0,
-        };
+        final message = kIsWeb
+            ? 'Backend server not available. Please start the server at http://localhost:3000'
+            : 'No internet connection';
+        return {'success': false, 'error': message, 'synced': 0};
       }
 
       final authService = await AuthService.getInstance();
@@ -220,6 +207,7 @@ class SyncService {
         'uploaded': uploadResult['synced'],
         'downloaded': downloadResult['synced'],
         'message': 'Sync completed',
+        'error': uploadResult['error'] ?? downloadResult['error'],
       };
     } catch (e) {
       print('Error during full sync: $e');

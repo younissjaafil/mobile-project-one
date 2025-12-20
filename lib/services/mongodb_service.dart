@@ -1,21 +1,32 @@
 import 'package:mongo_dart/mongo_dart.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'http_mongodb_service.dart';
 
 class MongoDBService {
   static MongoDBService? _instance;
   static Db? _db;
   static bool _isConnecting = false;
+  static HttpMongoDBService? _httpService;
 
   MongoDBService._();
 
   static MongoDBService get instance {
     _instance ??= MongoDBService._();
+    if (kIsWeb) {
+      _httpService ??= HttpMongoDBService();
+    }
     return _instance!;
   }
 
   // Check if MongoDB is supported on current platform
   bool get isSupported => !kIsWeb;
+
+  // Check if web API is available
+  Future<bool> get isWebApiAvailable async {
+    if (!kIsWeb || _httpService == null) return false;
+    return await _httpService!.isServerAvailable();
+  }
 
   Future<Db?> get database async {
     // Return null immediately on web platform
@@ -101,6 +112,11 @@ class MongoDBService {
 
   // Check if user exists
   Future<bool> userExists(String username) async {
+    // Use HTTP service on web
+    if (kIsWeb && _httpService != null) {
+      return await _httpService!.userExists(username);
+    }
+
     try {
       final collection = await getUsersCollection();
       if (collection == null) return false;
@@ -115,6 +131,11 @@ class MongoDBService {
 
   // Create new user
   Future<bool> createUser(String username) async {
+    // Use HTTP service on web
+    if (kIsWeb && _httpService != null) {
+      return await _httpService!.createUser(username);
+    }
+
     try {
       final collection = await getUsersCollection();
       if (collection == null) return false;
@@ -134,6 +155,12 @@ class MongoDBService {
 
   // Update last login
   Future<void> updateLastLogin(String username) async {
+    // Use HTTP service on web
+    if (kIsWeb && _httpService != null) {
+      await _httpService!.updateLastLogin(username);
+      return;
+    }
+
     try {
       final collection = await getUsersCollection();
       if (collection == null) return;
@@ -152,6 +179,11 @@ class MongoDBService {
     String username,
     Map<String, dynamic> medicineData,
   ) async {
+    // Use HTTP service on web
+    if (kIsWeb && _httpService != null) {
+      return await _httpService!.saveMedicine(username, medicineData);
+    }
+
     try {
       final collection = await getMedicinesCollection();
       if (collection == null) return false;
@@ -170,6 +202,11 @@ class MongoDBService {
 
   // Get all medicines for user
   Future<List<Map<String, dynamic>>> getMedicines(String username) async {
+    // Use HTTP service on web
+    if (kIsWeb && _httpService != null) {
+      return await _httpService!.getMedicines(username);
+    }
+
     try {
       final collection = await getMedicinesCollection();
       if (collection == null) return [];
@@ -189,6 +226,11 @@ class MongoDBService {
     String medicineId,
     Map<String, dynamic> updates,
   ) async {
+    // Use HTTP service on web
+    if (kIsWeb && _httpService != null) {
+      return await _httpService!.updateMedicine(medicineId, updates);
+    }
+
     try {
       final collection = await getMedicinesCollection();
       if (collection == null) return false;
@@ -206,6 +248,11 @@ class MongoDBService {
 
   // Delete medicine
   Future<bool> deleteMedicine(String medicineId) async {
+    // Use HTTP service on web
+    if (kIsWeb && _httpService != null) {
+      return await _httpService!.deleteMedicine(medicineId);
+    }
+
     try {
       final collection = await getMedicinesCollection();
       if (collection == null) return false;

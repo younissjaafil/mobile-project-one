@@ -117,6 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               backgroundColor: Colors.green,
+              duration: const Duration(seconds: 3),
             ),
           );
         } else {
@@ -124,12 +125,18 @@ class _HomeScreenState extends State<HomeScreen> {
             SnackBar(
               content: Row(
                 children: [
-                  const Icon(Icons.error, color: Colors.white),
+                  const Icon(Icons.info, color: Colors.white),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(result['error'] ?? 'Sync failed')),
+                  Expanded(
+                    child: Text(
+                      result['error'] ?? 'Sync failed',
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  ),
                 ],
               ),
-              backgroundColor: AppColors.accent,
+              backgroundColor: Colors.orange.shade700,
+              duration: const Duration(seconds: 5),
             ),
           );
         }
@@ -142,6 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
           SnackBar(
             content: Text('Sync error: $e'),
             backgroundColor: AppColors.accent,
+            duration: const Duration(seconds: 4),
           ),
         );
       }
