@@ -2,7 +2,13 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class HttpMongoDBService {
-  static const String baseUrl = 'http://localhost:3000/api';
+  // Toggle between local and production
+  static const String localUrl = 'http://localhost:3000/api';
+  static const String productionUrl =
+      'https://medpillbackend-production.up.railway.app/api';
+
+  // Change this to switch environments
+  static const String baseUrl = productionUrl; // or localUrl
 
   // Check if user exists
   Future<bool> userExists(String username) async {
