@@ -72,8 +72,10 @@ class AppInputField extends StatelessWidget {
   final String hint;
   final TextEditingController controller;
   final IconData? prefixIcon;
+  final Widget? suffixIcon;
   final bool readOnly;
   final VoidCallback? onTap;
+  final Function(String)? onChanged;
   final TextInputType? keyboardType;
   final int maxLines;
 
@@ -83,8 +85,10 @@ class AppInputField extends StatelessWidget {
     required this.hint,
     required this.controller,
     this.prefixIcon,
+    this.suffixIcon,
     this.readOnly = false,
     this.onTap,
+    this.onChanged,
     this.keyboardType,
     this.maxLines = 1,
   });
@@ -100,11 +104,13 @@ class AppInputField extends StatelessWidget {
           controller: controller,
           readOnly: readOnly,
           onTap: onTap,
+          onChanged: onChanged,
           keyboardType: keyboardType,
           maxLines: maxLines,
           decoration: InputDecoration(
             hintText: hint,
             prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
+            suffixIcon: suffixIcon,
             filled: true,
             fillColor: Colors.grey[100],
             border: OutlineInputBorder(

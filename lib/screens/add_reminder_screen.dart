@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/medicine.dart';
 import '../services/medicine_service.dart';
 import '../services/notification_service.dart';
+import '../services/openai_service.dart';
 import '../utils/constants.dart';
 import '../widgets/custom_widgets.dart';
 
@@ -21,6 +22,9 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
   MedicineType _selectedType = MedicineType.tablet;
   TimeOfDay _selectedTime = TimeOfDay.now();
   bool _isSaving = false;
+  bool _isLoadingMedicineInfo = false;
+  OpenAIMedicineInfo? _aiMedicineInfo;
+  String? _medicineInfoError;
 
   @override
   void dispose() {
@@ -28,6 +32,40 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
     _dosageController.dispose();
     _timeController.dispose();
     super.dispose();
+  }
+
+  Future<void> _fetchMedicineInfo() async {
+    final medicineName = _nameController.text.trim();
+    if (medicineName.isEmpty || medicineName.length < 3) {
+      return;
+    }
+
+    setState(() {
+      _isLoadingMedicineInfo = true;
+      _medicineInfoError = null;
+    });
+
+    try {
+      final openAIService = OpenAIService();
+      final info = await openAIService.getMedicineInfo(medicineName);
+
+      if (mounted) {
+        setState(() {
+          _aiMedicineInfo = info;
+          _medicineInfoError = info == null
+              ? 'Could not fetch medicine information'
+              : null;
+          _isLoadingMedicineInfo = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _medicineInfoError = 'Error: ${e.toString()}';
+          _isLoadingMedicineInfo = false;
+        });
+      }
+    }
   }
 
   Future<void> _selectTime() async {
@@ -88,6 +126,14 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
           dosage: _dosageController.text.trim(),
           time: _timeController.text,
           type: _selectedType,
+          medicineInfo: _aiMedicineInfo != null
+              ? MedicineInfo(
+                  advantages: _aiMedicineInfo!.advantages,
+                  disadvantages: _aiMedicineInfo!.disadvantages,
+                  alternatives: _aiMedicineInfo!.alternatives,
+                  generalInfo: _aiMedicineInfo!.generalInfo,
+                )
+              : null,
         );
 
         await medicineService.addMedicine(medicine);
@@ -173,8 +219,58 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
               hint: 'e.g., Paracetamol, Vitamin D',
               controller: _nameController,
               prefixIcon: Icons.medical_services,
+              onChanged: (value) {
+                // Auto-fetch medicine info when user stops typing
+                Future.delayed(const Duration(seconds: 2), () {
+                  if (value == _nameController.text && value.length >= 3) {
+                    _fetchMedicineInfo();
+                  }
+                });
+              },
+              suffixIcon: _isLoadingMedicineInfo
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: Padding(
+                        padding: EdgeInsets.all(12.0),
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : (_aiMedicineInfo != null
+                        ? const Icon(Icons.check_circle, color: Colors.green)
+                        : null),
             ),
             const SizedBox(height: 20),
+
+            // Medicine Information Card
+            if (_aiMedicineInfo != null) ...[
+              _buildMedicineInfoCard(),
+              const SizedBox(height: 20),
+            ],
+
+            if (_medicineInfoError != null) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.orange[50],
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.orange),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.info, color: Colors.orange),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _medicineInfoError!,
+                        style: const TextStyle(color: Colors.orange),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
 
             // Dosage
             AppInputField(
@@ -305,6 +401,143 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildMedicineInfoCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Colors.blue[50]!, Colors.purple[50]!],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.info, color: Colors.white, size: 20),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'Medicine Information',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          if (_aiMedicineInfo!.generalInfo.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                _aiMedicineInfo!.generalInfo,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+
+          if (_aiMedicineInfo!.advantages.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _buildInfoSection(
+              '✅ Advantages',
+              _aiMedicineInfo!.advantages,
+              Colors.green,
+            ),
+          ],
+
+          if (_aiMedicineInfo!.disadvantages.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _buildInfoSection(
+              '⚠️ Disadvantages & Side Effects',
+              _aiMedicineInfo!.disadvantages,
+              Colors.orange,
+            ),
+          ],
+
+          if (_aiMedicineInfo!.alternatives.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _buildInfoSection(
+              '🌿 Alternative Medicine (الطب البديل)',
+              _aiMedicineInfo!.alternatives,
+              Colors.purple,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoSection(
+    String title,
+    List<String> items,
+    MaterialColor color,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+            color: color[700],
+          ),
+        ),
+        const SizedBox(height: 8),
+        ...items.map(
+          (item) => Padding(
+            padding: const EdgeInsets.only(bottom: 6, left: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(top: 6),
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    item,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

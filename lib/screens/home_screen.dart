@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import '../models/medicine.dart';
 import '../services/medicine_service.dart';
 import '../services/notification_service.dart';
+import '../services/auth_service.dart';
 import '../utils/constants.dart';
 import '../widgets/custom_widgets.dart';
 import 'add_reminder_screen.dart';
+import 'login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -18,6 +20,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Medicine> _medicines = [];
   bool _isLoading = true;
   String _healthQuote = '';
+  String _username = 'User';
 
   @override
   void initState() {
@@ -28,6 +31,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _initializeService() async {
     _medicineService = await MedicineService.getInstance();
+    final authService = await AuthService.getInstance();
+    setState(() {
+      _username = authService.getDisplayName();
+    });
     await _loadMedicines();
   }
 
@@ -88,6 +95,61 @@ class _HomeScreenState extends State<HomeScreen> {
     await _loadMedicines();
   }
 
+  Future<void> _syncData() async {
+    setState(() => _isLoading = true);
+
+    try {
+      final result = await _medicineService.syncWithCloud();
+
+      if (mounted) {
+        if (result['success']) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.check_circle, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      result['message'] ?? 'Sync completed successfully',
+                    ),
+                  ),
+                ],
+              ),
+              backgroundColor: Colors.green,
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.error, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(result['error'] ?? 'Sync failed')),
+                ],
+              ),
+              backgroundColor: AppColors.accent,
+            ),
+          );
+        }
+      }
+
+      await _loadMedicines();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Sync error: $e'),
+            backgroundColor: AppColors.accent,
+          ),
+        );
+      }
+    } finally {
+      setState(() => _isLoading = false);
+    }
+  }
+
   void _navigateToAddReminder() async {
     final result = await Navigator.push(
       context,
@@ -125,6 +187,11 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         actions: [
           IconButton(
+            icon: const Icon(Icons.sync, color: Colors.white),
+            onPressed: _syncData,
+            tooltip: 'Sync with cloud',
+          ),
+          IconButton(
             icon: const Icon(Icons.refresh, color: Colors.white),
             onPressed: () {
               _loadMedicines();
@@ -132,10 +199,31 @@ class _HomeScreenState extends State<HomeScreen> {
                 _healthQuote = HealthQuotes.getRandomQuote();
               });
             },
+            tooltip: 'Refresh',
           ),
           PopupMenuButton(
             icon: const Icon(Icons.more_vert, color: Colors.white),
             itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'profile',
+                child: Row(
+                  children: [
+                    const Icon(Icons.person, color: AppColors.primary),
+                    const SizedBox(width: 8),
+                    Text('User: $_username'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'sync',
+                child: Row(
+                  children: [
+                    Icon(Icons.cloud_sync, color: AppColors.primary),
+                    SizedBox(width: 8),
+                    Text('Sync Now'),
+                  ],
+                ),
+              ),
               const PopupMenuItem(
                 value: 'clear',
                 child: Row(
@@ -146,9 +234,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
+              const PopupMenuItem(
+                value: 'logout',
+                child: Row(
+                  children: [
+                    Icon(Icons.logout, color: AppColors.accent),
+                    SizedBox(width: 8),
+                    Text('Logout'),
+                  ],
+                ),
+              ),
             ],
             onSelected: (value) async {
-              if (value == 'clear') {
+              if (value == 'sync') {
+                await _syncData();
+              } else if (value == 'clear') {
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (context) => AlertDialog(
@@ -177,6 +277,40 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (confirmed == true) {
                   await _medicineService.clearAllMedicines();
                   await _loadMedicines();
+                }
+              } else if (value == 'logout') {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Logout'),
+                    content: const Text('Are you sure you want to logout?'),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.accent,
+                        ),
+                        child: const Text('Logout'),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirmed == true && mounted) {
+                  final authService = await AuthService.getInstance();
+                  await authService.logout();
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(
+                      builder: (context) => const LoginScreen(),
+                    ),
+                    (route) => false,
+                  );
                 }
               }
             },

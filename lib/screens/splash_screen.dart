@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../utils/constants.dart';
+import '../services/auth_service.dart';
+import '../services/mongodb_service.dart';
 import 'home_screen.dart';
+import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -33,14 +36,38 @@ class _SplashScreenState extends State<SplashScreen>
 
     _animationController.forward();
 
-    // Navigate to Home Screen after 3 seconds
-    Future.delayed(const Duration(seconds: 3), () {
-      if (mounted) {
+    // Initialize and navigate
+    _initializeAndNavigate();
+  }
+
+  Future<void> _initializeAndNavigate() async {
+    // Initialize MongoDB connection (only on mobile/desktop)
+    try {
+      final mongoService = MongoDBService.instance;
+      if (mongoService.isSupported) {
+        await mongoService.connect();
+      }
+    } catch (e) {
+      print('MongoDB connection error: $e');
+    }
+
+    // Check if user is logged in
+    final authService = await AuthService.getInstance();
+
+    // Wait for animation to complete (minimum 3 seconds)
+    await Future.delayed(const Duration(seconds: 3));
+
+    if (mounted) {
+      if (authService.isLoggedIn) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (context) => const HomeScreen()),
         );
+      } else {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => const LoginScreen()),
+        );
       }
-    });
+    }
   }
 
   @override
