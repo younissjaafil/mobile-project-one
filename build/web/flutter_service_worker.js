@@ -3,16 +3,16 @@ const MANIFEST = 'flutter-app-manifest';
 const TEMP = 'flutter-temp-cache';
 const CACHE_NAME = 'flutter-app-cache';
 
-const RESOURCES = {"assets/AssetManifest.bin": "a46d052e9354588d6dad9ab1fad6982e",
-"assets/AssetManifest.bin.json": "0d582bda10381b7abaaf18f7d9647e99",
-"assets/AssetManifest.json": "5396e4fce246860d15aeefb5d5cb4d0a",
+const RESOURCES = {"assets/AssetManifest.bin": "ba86d720a4fbcb641c4710fa903d238a",
+"assets/AssetManifest.bin.json": "29912678f83dacd3f217325f93b2b4cb",
+"assets/AssetManifest.json": "66b6ccd5b85fa97523b46dbb21b4be22",
 "assets/assets/batman.png": "f90307438f6e35c902929adc48885b34",
 "assets/assets/dog.jpg": "5b34a1dfc8124fc74df9f04a9f5775ed",
 "assets/assets/spongbob.jpg": "733dcc16929ee7815d426a22c76319d4",
 "assets/assets/superman.png": "c10aa397a3f33c5305e9908623da79de",
 "assets/FontManifest.json": "dc3d03800ccca4601324923c0b1d6d57",
-"assets/fonts/MaterialIcons-Regular.otf": "66742866de462c82d0989eead8186c1a",
-"assets/NOTICES": "e2357f5748c79d445139c3596a5ac2ac",
+"assets/fonts/MaterialIcons-Regular.otf": "fec831641b9fc9da76c87e75831bec26",
+"assets/NOTICES": "583bd6be9359ba712b8cda6c5f102fe7",
 "assets/packages/cupertino_icons/assets/CupertinoIcons.ttf": "33b7d9392238c04c131b6ce224e13711",
 "assets/shaders/ink_sparkle.frag": "ecc85a2e95f5e9f53123dcaf8cb9b6ce",
 "canvaskit/canvaskit.js": "140ccb7d34d0a55065fbd422b843add6",
@@ -29,14 +29,14 @@ const RESOURCES = {"assets/AssetManifest.bin": "a46d052e9354588d6dad9ab1fad6982e
 "canvaskit/skwasm_heavy.wasm": "8034ad26ba2485dab2fd49bdd786837b",
 "favicon.png": "5dcef449791fa27946b3d35ad8803796",
 "flutter.js": "888483df48293866f9f41d3d9274a779",
-"flutter_bootstrap.js": "583857bcef1774b62d1b6b9962ff44e2",
+"flutter_bootstrap.js": "d5cd72be42f1863b1dbfa94965182017",
 "icons/Icon-192.png": "ac9a721a12bbc803b44f645561ecb1e1",
 "icons/Icon-512.png": "96e752610906ba2a93c65f8abe1645f1",
 "icons/Icon-maskable-192.png": "c457ef57daa1d16f64b27b786ec2ea3c",
 "icons/Icon-maskable-512.png": "301a7604d45b3e739efc881eb04896ea",
 "index.html": "acfffd1a083ede0eda1ab3d5f3f26ff8",
 "/": "acfffd1a083ede0eda1ab3d5f3f26ff8",
-"main.dart.js": "cde5f792708be9c0d0ee22f96affccf7",
+"main.dart.js": "27211272271b3482a75974a154583460",
 "manifest.json": "bf24c84c3bf99672a631c4f84464e793",
 "version.json": "f77fe161fe5e4fa054c5d6fa76a38ad4"};
 // The application shell files that are downloaded before a service worker can
