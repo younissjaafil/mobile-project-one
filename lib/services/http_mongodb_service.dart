@@ -126,8 +126,9 @@ class HttpMongoDBService {
   // Check if server is available
   Future<bool> isServerAvailable() async {
     try {
+      final root = baseUrl.replaceFirst(RegExp(r'/api/?$'), '');
       final response = await http
-          .get(Uri.parse('http://localhost:3000/health'))
+          .get(Uri.parse('$root/health'))
           .timeout(const Duration(seconds: 5));
       return response.statusCode == 200;
     } catch (e) {

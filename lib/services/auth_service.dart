@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'mongodb_service.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 class AuthService {
   static const String _usernameKey = 'current_username';
@@ -27,9 +28,9 @@ class AuthService {
   Future<bool> isUsernameAvailable(String username) async {
     try {
       final mongoService = MongoDBService.instance;
-      // On web, always return true (local-only mode)
-      if (!mongoService.isSupported) {
-        return true;
+      if (kIsWeb) {
+        final apiAvailable = await mongoService.isWebApiAvailable;
+        if (!apiAvailable) return true;
       }
       final exists = await mongoService.userExists(username);
       return !exists; // Available if it doesn't exist
@@ -52,8 +53,11 @@ class AuthService {
 
       final mongoService = MongoDBService.instance;
 
-      // On web platform, use local storage only
-      if (!mongoService.isSupported) {
+      // On web, prefer backend API when available; fall back to local-only when offline
+      final webApiAvailable = kIsWeb
+          ? await mongoService.isWebApiAvailable
+          : false;
+      if (kIsWeb && !webApiAvailable) {
         await _prefs!.setString(_usernameKey, username);
         _currentUsername = username;
         return {'success': true};
@@ -71,7 +75,10 @@ class AuthService {
       // Create new user
       final created = await mongoService.createUser(username);
       if (!created) {
-        return {'success': false, 'error': 'Failed to create user'};
+        return {
+          'success': false,
+          'error': 'Failed to create user. Please try again.',
+        };
       }
 
       // Save username locally
@@ -81,7 +88,15 @@ class AuthService {
       return {'success': true};
     } catch (e) {
       print('Error during registration: $e');
-      // On error, allow local-only registration
+      // On web, if API was reachable, don't silently succeed (it would look like it saved to DB).
+      if (kIsWeb) {
+        final apiAvailable = await MongoDBService.instance.isWebApiAvailable;
+        if (apiAvailable) {
+          return {'success': false, 'error': 'Server error. Please try again.'};
+        }
+      }
+
+      // Otherwise (offline-first), allow local-only registration
       await _prefs!.setString(_usernameKey, username);
       _currentUsername = username;
       return {'success': true};
@@ -97,8 +112,11 @@ class AuthService {
 
       final mongoService = MongoDBService.instance;
 
-      // On web platform, use local storage only
-      if (!mongoService.isSupported) {
+      // On web, prefer backend API when available; fall back to local-only when offline
+      final webApiAvailable = kIsWeb
+          ? await mongoService.isWebApiAvailable
+          : false;
+      if (kIsWeb && !webApiAvailable) {
         await _prefs!.setString(_usernameKey, username);
         _currentUsername = username;
         return {'success': true};
@@ -124,7 +142,15 @@ class AuthService {
       return {'success': true};
     } catch (e) {
       print('Error during login: $e');
-      // On error, allow local-only login
+      // On web, if API was reachable, don't silently succeed.
+      if (kIsWeb) {
+        final apiAvailable = await MongoDBService.instance.isWebApiAvailable;
+        if (apiAvailable) {
+          return {'success': false, 'error': 'Server error. Please try again.'};
+        }
+      }
+
+      // Otherwise (offline-first), allow local-only login
       await _prefs!.setString(_usernameKey, username);
       _currentUsername = username;
       return {'success': true};
