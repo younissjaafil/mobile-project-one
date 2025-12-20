@@ -64,7 +64,9 @@ class OpenAIService {
     }
 
     if (_apiKey == null || _apiKey!.isEmpty) {
-      throw Exception('OpenAI API key not found');
+      // Allow the app to run without AI features if the key is not configured.
+      print('OpenAI API key not found (OPENAI_API_KEY). Skipping AI lookup.');
+      return null;
     }
 
     try {

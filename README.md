@@ -65,10 +65,10 @@ lib/
 
 ## 🎯 Platform Support
 
-✅ **Fully Supported**: Android, iOS, macOS, Linux, Windows  
-⚠️ **Partial Support**: Web (local storage and notifications work, but MongoDB and cloud sync are disabled)
+✅ **Supported**: Android, iOS, macOS, Linux, Windows  
+✅ **Supported (via Backend API)**: Web
 
-> **Note**: MongoDB integration and cloud sync features are not available on web platform due to platform limitations. The app will run with local storage only when deployed on web.
+> **Note (Web)**: The web build does not connect to MongoDB directly. Instead, it uses the Node/Express backend API (local or Railway) for user + medicine operations and cloud sync.
 
 ## 🚀 Getting Started
 
@@ -100,7 +100,8 @@ lib/
 
    ```
    OPENAI_API_KEY=your_openai_api_key_here
-   MONGODB_URI=your_mongodb_connection_string_here
+   # Native platforms (Android/iOS/desktop) only:
+   MONGODB=your_mongodb_connection_string_here
    ```
 
    > **Note**: OpenAI integration is optional. The app works without it, but you won't get AI-powered medicine information.
@@ -110,10 +111,12 @@ lib/
    flutter run
    ```
 
-   For web (limited features):
+   For web:
    ```bash
    flutter run -d chrome
    ```
+
+   Web uses the backend API defined in `HttpMongoDBService` (production Railway by default). For local web development, start the backend and switch the API base URL to `localUrl`.
 
 ## 📖 Beginner's Guide to the Code
 
@@ -160,13 +163,14 @@ Medicine {
 
 #### **AuthService** - User authentication
 
-- Handles user login and signup
+- Username-based login: if the username exists, it logs in; otherwise it creates the username then logs in
 - Manages authentication state
 - Works with MongoDB backend
 
 #### **MongoDBService** - Cloud database
 
-- Connects to MongoDB Atlas
+- Connects directly to MongoDB on native platforms (via `mongo_dart`)
+- Uses the backend API on web (via `http`)
 - Stores user data and medicine records
 - Enables cross-device synchronization
 
@@ -179,7 +183,7 @@ Medicine {
 ### **3. Screens (User Interface)**
 
 - **SplashScreen**: Animated intro with fade & scale effects
-- **LoginScreen**: User authentication with email/password
+- **LoginScreen**: Username login / create
 - **HomeScreen**: Lists all medicines, shows stats, refresh quotes
 - **AddReminderScreen**: Form with validation, time picker, type selector, and AI-powered medicine info
 
@@ -290,8 +294,11 @@ The app automatically:
 
 ### Common Issues
 
-**Issue**: MongoDB connection errors on web platform  
-**Solution**: This is expected. MongoDB doesn't support web. The app will work with local storage only on web.
+**Issue**: Web app can't log in / sync (server not available)  
+**Solution**:
+1. Ensure the backend is running and reachable (check `/health`)
+2. If developing locally, start the backend (`npm start` in `medpill_backend`) and set `HttpMongoDBService.baseUrl` to `localUrl`
+3. If using Railway, confirm the deployed backend URL is correct and CORS allows your web origin
 
 **Issue**: OpenAI medicine information not loading  
 **Solution**: 
