@@ -54,8 +54,11 @@ class _LoginScreenState extends State<LoginScreen> {
         final authService = await AuthService.getInstance();
         final username = _usernameController.text.trim();
 
-        // Try to register (will check if username is unique)
-        final result = await authService.registerUser(username);
+        // If username exists -> login. Otherwise -> create a new user.
+        final isAvailable = await authService.isUsernameAvailable(username);
+        final result = isAvailable
+            ? await authService.registerUser(username)
+            : await authService.login(username);
 
         if (result['success'] && mounted) {
           // Navigate to home screen
@@ -95,7 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   const Icon(Icons.check_circle, color: Colors.white),
                   const SizedBox(width: 8),
-                  Text('✓ "$username" is available'),
+                  Text('✓ "$username" is new (will be created)'),
                 ],
               ),
               backgroundColor: Colors.green,
@@ -107,12 +110,12 @@ class _LoginScreenState extends State<LoginScreen> {
             SnackBar(
               content: Row(
                 children: [
-                  const Icon(Icons.error, color: Colors.white),
+                  const Icon(Icons.person, color: Colors.white),
                   const SizedBox(width: 8),
-                  Text('✗ "$username" is already taken'),
+                  Text('✓ "$username" found (you can log in)'),
                 ],
               ),
-              backgroundColor: AppColors.accent,
+              backgroundColor: AppColors.primary,
               duration: const Duration(seconds: 2),
             ),
           );
