@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'http_mongodb_service.dart';
 
 class OpenAIMedicineInfo {
   final String medicineName;
@@ -63,10 +64,30 @@ class OpenAIService {
       await initialize();
     }
 
+    // Preferred path for "live": call our backend so the OpenAI key is not shipped in the app.
+    // Fallback to direct OpenAI call only when a client key is explicitly provided.
     if (_apiKey == null || _apiKey!.isEmpty) {
-      // Allow the app to run without AI features if the key is not configured.
-      print('OpenAI API key not found (OPENAI_API_KEY). Skipping AI lookup.');
-      return null;
+      try {
+        final uri = Uri.parse(
+          '${HttpMongoDBService.baseUrl}/medicine-info?name=${Uri.encodeQueryComponent(medicineName)}',
+        );
+        final response = await http
+            .get(uri)
+            .timeout(const Duration(seconds: 15));
+
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body);
+          return OpenAIMedicineInfo.fromJson(Map<String, dynamic>.from(data));
+        }
+
+        print(
+          'Backend medicine-info failed: ${response.statusCode} - ${response.body}',
+        );
+        return null;
+      } catch (e) {
+        print('Error calling backend medicine-info: $e');
+        return null;
+      }
     }
 
     try {
@@ -77,7 +98,7 @@ class OpenAIService {
           'Authorization': 'Bearer $_apiKey',
         },
         body: jsonEncode({
-          'model': 'gpt-3.5-turbo',
+          'model': 'gpt-4o-mini',
           'messages': [
             {
               'role': 'system',
