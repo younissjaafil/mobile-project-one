@@ -8,6 +8,7 @@ import 'auth_service.dart';
 class SyncService {
   static const String _pendingSyncKey = 'pending_sync';
   static const String _lastSyncKey = 'last_sync';
+  static const String _userMedicinesPrefix = 'user_medicines_';
   static SyncService? _instance;
   SharedPreferences? _prefs;
 
@@ -175,7 +176,7 @@ class SyncService {
 
       // Save to local storage
       final jsonString = jsonEncode(medicines);
-      await _prefs!.setString('medicines', jsonString);
+      await _prefs!.setString('$_userMedicinesPrefix$username', jsonString);
       await _prefs!.setString(_lastSyncKey, DateTime.now().toIso8601String());
 
       return {

@@ -4,6 +4,7 @@ import '../models/medicine.dart';
 import 'mongodb_service.dart';
 import 'auth_service.dart';
 import 'sync_service.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 class MedicineService {
   static const String _medicinesKey = 'medicines';
@@ -32,6 +33,12 @@ class MedicineService {
   // Check if online
   Future<bool> _isOnline() async {
     try {
+      // On web, MongoDB direct connections are not supported.
+      // Use the backend API availability instead.
+      if (kIsWeb) {
+        return await _mongoService.isWebApiAvailable;
+      }
+
       final db = await _mongoService.database;
       return db != null && db.isConnected;
     } catch (e) {
